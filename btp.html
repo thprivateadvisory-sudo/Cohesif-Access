@@ -1285,7 +1285,8 @@ em { font-style: italic; }
 <script>
 const BTP_CONFIG = {
   contactEmail: 'cohesifaccess@gmail.com',
-  formEndpoint: '',
+  // Les candidatures arrivent dans le logiciel du groupe (Demandes et base clients, pôle Access)
+  formEndpoint: 'https://espace-groupe-cohesif.muddy-fog-dddb.workers.dev/api/public/lead',
 };
 
 /* Nav scroll */
@@ -1360,6 +1361,9 @@ async function handleBtpSubmit(e) {
     secteur: document.getElementById('btp-secteur').value,
     motivation: document.getElementById('btp-motivation').value.trim(),
     source: 'Cohesif Access — Pôle BTP',
+    message: document.getElementById('btp-motivation').value.trim(),
+    pole: 'access',
+    page: location.href,
   };
 
   let sent = false;
