@@ -3106,8 +3106,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
       <h2 class="contact-section__title">Une question ? Écrivez-nous.</h2>
       <p class="contact-section__sub">Réponse personnelle sous 24 h ouvrées. Pour toute demande d'information ou de partenariat, utilisez ce formulaire.</p>
 
-      <form class="contact-form" action="https://formspree.io/f/mzdnndna" method="POST">
-        <input type="hidden" name="_subject" value="Nouvelle demande - Cohesif Access">
+      <form class="contact-form" action="https://espace-groupe-cohesif.muddy-fog-dddb.workers.dev/api/public/lead" method="POST">
+        <input type="hidden" name="pole" value="access">
+        <input type="hidden" name="source" value="Formulaire de contact cohesifaccess.fr">
+        <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 
         <div class="contact-form__row">
           <div class="field">
@@ -3343,7 +3345,9 @@ const CONFIG = {
   // Calendly — URL de prise de RDV (optionnel, pour plus tard)
   calendlyUrl:     'https://calendly.com/cohesifaccess/appel-strategique',
 
-  // Endpoint Formspree pour recevoir les candidatures sur Gmail
+  // Les candidatures arrivent dans le logiciel du groupe (Demandes et base clients, pôle Access)
+  leadEndpoint:    'https://espace-groupe-cohesif.muddy-fog-dddb.workers.dev/api/public/lead',
+  // Copie par e-mail via Formspree (secours)
   formEndpoint:    'https://formspree.io/f/mwvarjzd',
 
   // Comportement par offre · HYBRIDE INTELLIGENT
@@ -3486,13 +3490,22 @@ async function handleSubmit(event) {
 
   try {
     // ───── 1. ENVOI DE LA CANDIDATURE ─────
-    if (CONFIG.formEndpoint) {
-      const r = await fetch(CONFIG.formEndpoint, {
+    if (CONFIG.leadEndpoint || CONFIG.formEndpoint) {
+      const envoi = (url, body) => fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!r.ok) throw new Error('Envoi Formspree échoué (code ' + r.status + ')');
+        body: JSON.stringify(body)
+      }).then(r => { if (!r.ok) throw new Error('code ' + r.status); return r; });
+      const lead = {
+        pole: 'access', prenom: data.firstname, nom: data.lastname, email: data.email, telephone: data.phone,
+        ville: data.city, message: data.motivation, offre: `${offerLabel} — ${offerPrice}`, situation: data.situation,
+        source: 'Candidature ' + offerLabel, page: location.href
+      };
+      const res = await Promise.allSettled([
+        CONFIG.leadEndpoint ? envoi(CONFIG.leadEndpoint, lead) : Promise.reject(),
+        CONFIG.formEndpoint ? envoi(CONFIG.formEndpoint, payload) : Promise.reject()
+      ]);
+      if (!res.some(x => x.status === 'fulfilled')) throw new Error('Envoi de la candidature échoué');
     } else {
       console.log('🎯 Candidature Cohesif Access (mode démo) :', payload);
       await new Promise(r => setTimeout(r, 600));
